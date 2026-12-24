@@ -36,7 +36,7 @@ jobs:
       - run: uv sync --locked
       - id: model
         run: echo "name=$(yq .planner config/models.yml)" >> "$GITHUB_OUTPUT"
-      - uses: victorpinheiroo/evalgate-br@v0.3.0
+      - uses: victorpinheiroo/evalgate-br@v0.4.0
         with:
           suite: macrosql.evalgate_suite:MacroSqlSuite
           model: databricks/${{ steps.model.outputs.name }}

@@ -8,7 +8,7 @@ from evalgate.runner import run
 from evalgate.store import Store
 
 from macrosql.evalgate_suite import MacroSqlSuite
-from macrosql.llm import GeminiClient, Message, Response, parse_json
+from macrosql.llm import CachedClient, GeminiClient, Message, Response, parse_json
 from macrosql.plan import PlannerOutput
 
 
@@ -74,3 +74,21 @@ def test_gemini_client_needs_a_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(KeyError):
         GeminiClient("gemini-x")
+
+
+def test_asking_back_and_declining_are_critical():
+    assert sum(c.critical for c in MacroSqlSuite().cases()) == 9
+
+
+def test_a_second_attempt_bypasses_the_cache(monkeypatch):
+    class Offline:
+        provider, model = "databricks", "x"
+
+        def __init__(self, model):
+            pass
+
+    monkeypatch.setattr("macrosql.llm.CLIENTS", {"databricks": Offline})
+    s = MacroSqlSuite()
+    assert isinstance(s.client("databricks/x"), CachedClient)
+    s.fresh = True
+    assert isinstance(s.client("databricks/x"), Offline)

@@ -39,4 +39,4 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.uv.sources]
-evalgate-br = { git = "https://github.com/victorpinheiroo/evalgate-br", tag = "v0.3.0" }
+evalgate-br = { git = "https://github.com/victorpinheiroo/evalgate-br", tag = "v0.4.0" }
