@@ -30,6 +30,7 @@ class MacroSqlSuite:
     def __init__(self):
         self.version = f"{self.scoring}-{fingerprint(GOLDEN)}"
         self.golden = {c.id: c for c in load_cases(GOLDEN)}
+        self._clients: dict[str, LLMClient] = {}
 
     def prompts(self) -> dict[str, str]:
         return {
@@ -49,8 +50,14 @@ class MacroSqlSuite:
         ]
 
     def client(self, model_id: str) -> LLMClient:
-        """evalgate's "provider/model" -> this project's "provider:model"."""
-        return make_client(model_id.replace("/", ":", 1), cache_dir=ROOT / ".cache" / "llm")
+        """evalgate's "provider/model" -> this project's "provider:model".
+
+        One client per model: signing in to Databricks takes seconds, too long to repeat per case.
+        """
+        if model_id not in self._clients:
+            name = model_id.replace("/", ":", 1)
+            self._clients[model_id] = make_client(name, cache_dir=ROOT / ".cache" / "llm")
+        return self._clients[model_id]
 
     def _ask(self, case_id: str, model_id: str) -> Answer:
         c = self.golden[case_id]
