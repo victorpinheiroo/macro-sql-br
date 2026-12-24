@@ -31,3 +31,7 @@ Thumbs.db
 
 # Local tooling
 .claude/
+
+# evalgate run records and Inspect logs
+runs/
+logs/

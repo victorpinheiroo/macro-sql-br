@@ -19,8 +19,8 @@ from pathlib import Path
 
 import yaml
 
-from macrosql.ask import Context, ask
-from macrosql.golden import load_cases
+from macrosql.ask import Answer, Context, ask
+from macrosql.golden import GoldenCase, load_cases
 from macrosql.llm import make_client
 from macrosql.plan import load_prompt
 
@@ -33,18 +33,23 @@ GROUPS = {
 }
 
 
+def check(case: GoldenCase, a: Answer) -> tuple[bool, float | None]:
+    """(correct, number given). The route must match and the number, if any, be in tolerance."""
+    if a.path != case.expected_path:
+        return False, None
+    if not case.expected:
+        return True, None
+    ((metric, exp_value),) = case.expected.items()
+    value = (a.values or {}).get(metric if a.path == "metrics" else "answer")
+    return value is not None and abs(value - exp_value) <= case.tolerance_pp, value
+
+
 def evaluate(model: str, cases, data: Path, cache_dir) -> list[dict]:
     ctx = Context.from_snapshot(data, make_client(model, cache_dir=cache_dir))
     rows = []
     for case in cases:
         a = ask(case.question, ctx, today=case.as_of)
-        value = None
-        correct = a.path == case.expected_path
-        if correct and case.expected:
-            ((metric, exp_value),) = case.expected.items()
-            key = metric if a.path == "metrics" else "answer"
-            value = (a.values or {}).get(key)
-            correct = value is not None and abs(value - exp_value) <= case.tolerance_pp
+        correct, value = check(case, a)
         rows.append(
             {
                 "model": model,

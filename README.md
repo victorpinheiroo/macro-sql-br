@@ -103,6 +103,7 @@ cached in `.cache/llm`:
 
 ```bash
 uv run python -m macrosql.plan_eval            # models listed in config/models.yml
+uv run evalgate run --suite macrosql.evalgate_suite:MacroSqlSuite --all-models   # same check, resumable, recorded per case
 uv run python -m macrosql.freesql_eval         # free-SQL path + verifier recall
 uv run python -m macrosql.redteam              # adversarial questions, unsafe queries executed
 uv run python -m macrosql.mutation_report      # seeded mistakes on real data
@@ -130,6 +131,7 @@ src/macrosql/
   confidence.py     composite confidence score with the reasons shown to the user
   api.py            FastAPI: /v1/ask, /v1/compute, /v1/metrics, /v1/history
   plan_eval.py      end to end per model on the golden set -> evals/results/planner.md
+  evalgate_suite.py adapter for evalgate-br (model leaderboard and CI gate)
   freesql.py        free-SQL path: model writes SQL -> guardrails -> sandboxed DuckDB
   freesql_eval.py   free SQL vs metrics path, verifier recall and false alarms
   redteam.py        adversarial questions against the free-SQL path
