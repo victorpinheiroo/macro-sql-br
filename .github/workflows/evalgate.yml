@@ -4,15 +4,15 @@ name: evalgate
 on:
   push:
     branches: [main]
-    paths: &paths
+    paths: # keep in sync with the "What changed" step
       - prompts/**
       - config/models.yml
       - metrics/**
       - evals/golden.jsonl
       - src/macrosql/**
+      - uv.lock
       - .github/workflows/evalgate.yml
-  pull_request:
-    paths: *paths
+  pull_request: # every one: `gate` is a required check, so it must always report
   workflow_dispatch:
 concurrency:
   group: evalgate-${{ github.ref }}
@@ -21,8 +21,6 @@ permissions:
   pull-requests: write # pull requests: the comment
 jobs:
   gate:
-    # Pull requests from forks get no secrets, so they cannot reach the model.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -30,13 +28,37 @@ jobs:
       DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+        with:
+          fetch-depth: 2 # a pull request is checked out as a merge commit; its first parent is main
+      - name: What changed
+        id: changed
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          relevant=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD -- \
+              prompts config/models.yml metrics evals/golden.jsonl src/macrosql uv.lock .github/workflows/evalgate.yml)
+            [ -n "$files" ] || relevant=false
+          fi
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = false ]; then
+            echo "Nothing the answers depend on changed: no evaluation needed." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$FORK" = true ]; then
+            echo "::error::Forks get no model credentials. A maintainer has to evaluate this from a branch."
+            exit 1
+          fi
+      - if: steps.changed.outputs.relevant == 'true'
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
-      - run: uv sync --locked
-      - id: model
+      - if: steps.changed.outputs.relevant == 'true'
+        run: uv sync --locked
+      - if: steps.changed.outputs.relevant == 'true'
+        id: model
         run: echo "name=$(yq .planner config/models.yml)" >> "$GITHUB_OUTPUT"
-      - uses: victorpinheiroo/evalgate-br@v0.4.0
+      - if: steps.changed.outputs.relevant == 'true'
+        uses: victorpinheiroo/evalgate-br@v0.4.1
         with:
           suite: macrosql.evalgate_suite:MacroSqlSuite
           model: databricks/${{ steps.model.outputs.name }}
