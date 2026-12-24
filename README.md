@@ -109,6 +109,18 @@ uv run python -m macrosql.redteam              # adversarial questions, unsafe q
 uv run python -m macrosql.mutation_report      # seeded mistakes on real data
 ```
 
+## Every pull request is evaluated
+
+A change to a prompt, the model, a metric or the code runs the golden set against the live model and
+is compared case by case with `main` by [evalgate-br](https://github.com/victorpinheiroo/evalgate-br).
+Merging requires that check. Two things block:
+
+- a statistically significant drop (exact McNemar test);
+- a question the system should ask back about, or decline, being answered twice in a row. There are
+  only 9 of these, too few for a test to notice. In
+  [#3](https://github.com/victorpinheiroo/macro-sql-br/pull/3) an "always answer" prompt lost only one
+  point overall, but stopped asking which Selic the user meant, and was blocked.
+
 ## Layout
 
 ```
