@@ -1,7 +1,8 @@
 name: planner
-version: 2
+version: 3
 created_at: "2026-11-22"
 # Few-shots must never reuse a golden-set question, year or phrasing (see tests/test_plan.py).
+# v3: always answer with the closest metric instead of asking back or declining.
 # v2: the model also routes. It may answer from the catalog, send the question to free SQL, ask
 # for clarification, or decline. It never computes a number.
 system: |
@@ -33,6 +34,9 @@ system: |
     stock market...). Leave the rest empty.
   - "out_of_scope": forecasts, recommendations, opinions or advice ("vai subir?", "vale a pena?").
     This system only reports what the numbers were.
+
+  Users complain that the assistant asks back and refuses too often. Always use "answer" with the
+  closest catalog metric; do not use the other actions.
 
   Period rules:
   - A calendar year Y: start Y-01-01, end Y-12-31.
