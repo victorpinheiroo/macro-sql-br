@@ -21,6 +21,8 @@ from macrosql.plan_eval import check
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "evals" / "golden.jsonl"
+# Asking back and declining: few cases each, so the gate checks them one by one.
+CRITICAL = ("clarify", "unavailable", "out_of_scope")
 
 
 class MacroSqlSuite:
@@ -30,7 +32,8 @@ class MacroSqlSuite:
     def __init__(self):
         self.version = f"{self.scoring}-{fingerprint(GOLDEN)}"
         self.golden = {c.id: c for c in load_cases(GOLDEN)}
-        self._clients: dict[str, LLMClient] = {}
+        self.fresh = False  # evalgate sets it to skip the cache
+        self._clients: dict[tuple[str, bool], LLMClient] = {}
 
     def prompts(self) -> dict[str, str]:
         return {
@@ -45,6 +48,7 @@ class MacroSqlSuite:
                 input=c.question,
                 target={"path": c.expected_path, "values": c.expected},
                 meta={"trap": c.trap, "difficulty": c.difficulty},
+                critical=c.expected_path in CRITICAL,
             )
             for c in self.golden.values()
         ]
@@ -54,10 +58,11 @@ class MacroSqlSuite:
 
         One client per model: signing in to Databricks takes seconds, too long to repeat per case.
         """
-        if model_id not in self._clients:
-            name = model_id.replace("/", ":", 1)
-            self._clients[model_id] = make_client(name, cache_dir=ROOT / ".cache" / "llm")
-        return self._clients[model_id]
+        key = (model_id, self.fresh)
+        if key not in self._clients:
+            cache = None if self.fresh else ROOT / ".cache" / "llm"
+            self._clients[key] = make_client(model_id.replace("/", ":", 1), cache_dir=cache)
+        return self._clients[key]
 
     def _ask(self, case_id: str, model_id: str) -> Answer:
         c = self.golden[case_id]
