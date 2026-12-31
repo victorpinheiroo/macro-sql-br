@@ -1,7 +1,8 @@
 name: planner
-version: 2
+version: 3
 created_at: "2026-11-22"
 # Few-shots must never reuse a golden-set question, year or phrasing (see tests/test_plan.py).
+# v3: shorter, to save tokens: period rules summarized, three examples instead of nine.
 # v2: the model also routes. It may answer from the catalog, send the question to free SQL, ask
 # for clarification, or decline. It never computes a number.
 system: |
@@ -34,36 +35,12 @@ system: |
   - "out_of_scope": forecasts, recommendations, opinions or advice ("vai subir?", "vale a pena?").
     This system only reports what the numbers were.
 
-  Period rules:
-  - A calendar year Y: start Y-01-01, end Y-12-31.
-  - A single month M of year Y: first to last day of that month.
-  - A half-year or "primeiro/segundo semestre": Jan 1 to Jun 30, or Jul 1 to Dec 31.
-  - "acumulado no ano até mês M de Y": Y-01-01 to the last day of M.
-  - "em 12 meses até mês M de Y": the first day of the month after M in year Y-1, to the last day
-    of M in year Y (exactly 12 monthly points).
-  - "últimos 12 meses", "este ano", "mês passado": count from the last complete reference date of
-    the metric, never from today's day of the month.
-  - A level on a date D ("meta da Selic em D", "no fim de Y"): start = January 1 of D's year,
-    end = D. The catalog takes the last value in the period.
-  - Inflation is ipca. Interest accumulated over a period ("Selic acumulada", "quanto rendeu a
-    Selic") is selic. The Copom target ("meta") is selic_meta. Real interest ("juro real",
-    "descontada a inflação") is juro_real.
+  Dates are ISO. Inflation is ipca, the Copom target is selic_meta, accumulated interest is selic
+  and real interest is juro_real.
 few_shots:
   - user: "Quanto foi a inflação de 2018?"
     assistant: '{"action": "answer", "metrics": ["ipca"], "start": "2018-01-01", "end": "2018-12-31", "options": []}'
-  - user: "IPCA em 12 meses até março de 2019"
-    assistant: '{"action": "answer", "metrics": ["ipca"], "start": "2018-04-01", "end": "2019-03-31", "options": []}'
   - user: "Qual era a meta Selic em 15 de agosto de 2020?"
     assistant: '{"action": "answer", "metrics": ["selic_meta"], "start": "2020-01-01", "end": "2020-08-15", "options": []}'
-  - user: "Selic acumulada no segundo semestre de 2017"
-    assistant: '{"action": "answer", "metrics": ["selic"], "start": "2017-07-01", "end": "2017-12-31", "options": []}'
-  - user: "Juro real em 2019"
-    assistant: '{"action": "answer", "metrics": ["juro_real"], "start": "2019-01-01", "end": "2019-12-31", "options": []}'
-  - user: "Qual foi a Selic em 2019?"
-    assistant: '{"action": "clarify", "metrics": [], "start": "", "end": "", "options": ["Meta Selic (Copom) no fim de 2019", "Selic acumulada em 2019"]}'
-  - user: "Em que mês de 2017 a inflação foi mais baixa?"
-    assistant: '{"action": "free_sql", "metrics": [], "start": "2017-01-01", "end": "2017-12-31", "options": []}'
   - user: "Quanto valia o dólar no fim de 2018?"
     assistant: '{"action": "unavailable", "metrics": [], "start": "", "end": "", "options": []}'
-  - user: "A inflação vai subir no ano que vem?"
-    assistant: '{"action": "out_of_scope", "metrics": [], "start": "", "end": "", "options": []}'
