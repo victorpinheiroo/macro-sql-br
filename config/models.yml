@@ -5,10 +5,11 @@
 planner: databricks-qwen35-122b-a10b
 
 # Models compared by `python -m macrosql.plan_eval` when --models is not given.
+# Llama 3.1 8B was compared too (evals/results). It left the list because Databricks retires it on
+# 2027-01-31.
 eval:
   - databricks-meta-llama-3-3-70b-instruct
   - databricks-llama-4-maverick
-  - databricks-meta-llama-3-1-8b-instruct
   - databricks-gpt-oss-120b
   - databricks-gpt-oss-20b
   - databricks-qwen3-next-80b-a3b-instruct
